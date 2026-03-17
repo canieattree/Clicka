@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monster Clicker</title>
+  <style>
+    :root {
+      --bg1: #0f172a;
+      --bg2: #1e293b;
+      --panel: rgba(15, 23, 42, 0.88);
+      --panel-2: rgba(30, 41, 59, 0.9);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, #1d4ed8 0%, transparent 30%),
+        radial-gradient(circle at bottom right, #14532d 0%, transparent 28%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1150px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 1;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 8px;
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+
+    .card-inner { padding: 20px; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat {
+      background: var(--panel-2);
+      border-radius: 18px;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .arena {
+      position: relative;
+      padding: 24px;
+      min-height: 470px;
+      background: linear-gradient(180deg, rgba(59,130,246,0.15), rgba(34,197,94,0.08));
+    }
+
+    .arena-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    .enemy-card {
+      position: relative;
+      margin: 0 auto;
+      width: min(100%, 420px);
+      text-align: center;
+      padding: 24px 18px 18px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(15,23,42,0.4), rgba(15,23,42,0.8));
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .enemy-name {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .enemy-meta {
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .enemy {
+      width: 220px;
+      height: 220px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 5.6rem;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, filter 0.15s ease;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+      border: 4px solid rgba(255,255,255,0.2);
+    }
+
+    .enemy:hover { filter: brightness(1.06); }
+    .enemy:active { transform: scale(0.96); }
+    .enemy.hit { animation: hit 0.18s ease; }
+
+    @keyframes hit {
+      0% { transform: scale(1); }
+      50% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+
+    .hp-wrap { margin: 12px 0 8px; }
+
+    .hp-bar {
+      width: 100%;
+      height: 16px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), #86efac);
+      width: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .message {
+      margin-top: 16px;
+      text-align: center;
+      color: #cbd5e1;
+      min-height: 24px;
+      font-weight: 600;
+    }
+
+    .floaters {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .floater {
+      position: absolute;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.45);
+      animation: rise 0.8s ease-out forwards;
+    }
+
+    @keyframes rise {
+      0% { opacity: 0; transform: translateY(0) scale(0.8); }
+      15% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-55px) scale(1.15); }
+    }
+
+    .panel-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .player-box {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .xp-bar {
+      height: 14px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), #818cf8);
+      transition: width 0.25s ease;
+    }
+
+    .shop {
+      display: grid;
+      gap: 12px;
+    }
+
+    .shop-item {
+      background: var(--panel-2);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .shop-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .shop-name { font-weight: 800; margin-bottom: 4px; }
+    .shop-desc { color: var(--muted); font-size: 0.93rem; }
+    .cost { color: #fde68a; font-weight: 800; }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #facc15, #eab308);
+      color: #1e293b;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s ease, opacity 0.15s ease;
+      margin-top: 10px;
+    }
+
+    button:hover { filter: brightness(1.05); }
+    button:active { transform: translateY(1px) scale(0.99); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .reset-btn {
+      background: linear-gradient(180deg, #cbd5e1, #94a3b8);
+      width: 100%;
+      margin-top: 18px;
+    }
+
+    .tips {
+      color: var(--muted);
+      font-size: 0.93rem;
+      line-height: 1.5;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .arena { min-height: 420px; }
+      .enemy { width: 180px; height: 180px; font-size: 4.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">
+      <div>
+        <h1>Monster Clicker</h1>
+        <div class="subtitle">Simple, polished, and inspired by creature-battle clickers for a Scratch-style project.</div>
+      </div>
+      <div class="badge">Single HTML File</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-label">Coins</div><div class="stat-value" id="coins">0</div></div>
+      <div class="stat"><div class="stat-label">Stage</div><div class="stat-value" id="stage">1</div></div>
+      <div class="stat"><div class="stat-label">Tap Power</div><div class="stat-value" id="tapPower">1</div></div>
+      <div class="stat"><div class="stat-label">Auto DPS</div><div class="stat-value" id="autoPower">0</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card arena">
+        <div class="arena-top">
+          <div class="badge">Battle Arena</div>
+          <div class="badge" id="enemyRarity">Common</div>
+        </div>
+
+        <div class="enemy-card">
+          <div class="enemy-name" id="enemyName">Leaf Cub</div>
+          <div class="enemy-meta">Tap the monster to attack</div>
+          <div class="enemy" id="enemy" aria-label="enemy"></div>
+
+          <div class="hp-wrap">
+            <div class="hp-bar"><div class="hp-fill" id="hpFill"></div></div>
+            <div style="margin-top:8px;color:#cbd5e1;font-weight:700;" id="hpText">16 / 16 HP</div>
+          </div>
+        </div>
+
+        <div class="message" id="message">A wild Leaf Cub appeared!</div>
+        <div class="floaters" id="floaters"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <div class="panel-title">Your Partner</div>
+          <div class="player-box">
+            <div><strong>Name:</strong> Pixi</div>
+            <div><strong>Level:</strong> <span id="level">1</span></div>
+            <div><strong>Captures:</strong> <span id="captures">0</span></div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span>XP</span>
+                <span id="xpText">0 / 30</span>
+              </div>
+              <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+            </div>
+          </div>
+
+          <div class="panel-title">Shop</div>
+          <div class="shop" id="shop"></div>
+
+          <button class="reset-btn" id="resetBtn">Reset Game</button>
+          <div class="tips">
+            Beat monsters to earn coins and XP. Buy upgrades to click faster, deal auto damage, and snowball through later stages.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const monsters = [
+      { name: 'Leaf Cub', emoji: '🌿', rarity: 'Common', hp: 16, coins: 6, xp: 8, color: ['#4ade80', '#a3e635'] },
+      { name: 'Ember Pup', emoji: '🔥', rarity: 'Common', hp: 26, coins: 10, xp: 12, color: ['#fb923c', '#f87171'] },
+      { name: 'Bubble Otter', emoji: '💧', rarity: 'Uncommon', hp: 38, coins: 16, xp: 18, color: ['#38bdf8', '#22d3ee'] },
+      { name: 'Volt Kit', emoji: '⚡', rarity: 'Uncommon', hp: 56, coins: 24, xp: 24, color: ['#fde047', '#f59e0b'] },
+      { name: 'Shadow Bat', emoji: '🦇', rarity: 'Rare', hp: 78, coins: 34, xp: 30, color: ['#a78bfa', '#e879f9'] },
+      { name: 'Mini Drake', emoji: '🐉', rarity: 'Epic', hp: 108, coins: 48, xp: 42, color: ['#818cf8', '#3b82f6'] }
+    ];
+
+    const state = {
+      coins: 0,
+      stage: 1,
+      tapPower: 1,
+      autoPower: 0,
+      level: 1,
+      xp: 0,
+      xpToNext: 30,
+      captures: 0,
+      luck: 0,
+      enemy: null,
+      shop: { tap: 0, auto: 0, luck: 0 }
+    };
+
+    const els = {
+      coins: document.getElementById('coins'),
+      stage: document.getElementById('stage'),
+      tapPower: document.getElementById('tapPower'),
+      autoPower: document.getElementById('autoPower'),
+      level: document.getElementById('level'),
+      captures: document.getElementById('captures'),
+      xpText: document.getElementById('xpText'),
+      xpFill: document.getElementById('xpFill'),
+      enemy: document.getElementById('enemy'),
+      enemyName: document.getElementById('enemyName'),
+      enemyRarity: document.getElementById('enemyRarity'),
+      hpFill: document.getElementById('hpFill'),
+      hpText: document.getElementById('hpText'),
+      message: document.getElementById('message'),
+      floaters: document.getElementById('floaters'),
+      shop: document.getElementById('shop'),
+      resetBtn: document.getElementById('resetBtn')
+    };
+
+    function createEnemy(stage) {
+      const maxIndex = Math.min(monsters.length - 1, Math.floor((stage - 1) / 2));
+      const base = monsters[Math.floor(Math.random() * (maxIndex + 1))];
+      const hpScale = 1 + (stage - 1) * 0.32;
+      return {
+        name: base.name,
+        emoji: base.emoji,
+        rarity: base.rarity,
+        maxHp: Math.floor(base.hp * hpScale),
+        hp: Math.floor(base.hp * hpScale),
+        coins: Math.floor(base.coins * (1 + (stage - 1) * 0.25)),
+        xp: Math.floor(base.xp * (1 + (stage - 1) * 0.18)),
+        color: base.color
+      };
+    }
+
+    function upgradeCost(type) {
+      const bought = state.shop[type];
+      if (type === 'tap') return Math.floor(20 * Math.pow(1.55, bought));
+      if (type === 'auto') return Math.floor(35 * Math.pow(1.7, bought));
+      return Math.floor(50 * Math.pow(1.8, bought));
+    }
+
+    function shopData() {
+      return [
+        { key: 'tap', name: 'Power Gloves', desc: '+1 tap damage', cost: upgradeCost('tap') },
+        { key: 'auto', name: 'Helper Bot', desc: '+1 auto damage / sec', cost: upgradeCost('auto') },
+        { key: 'luck', name: 'Shiny Charm', desc: '+2% bonus rewards', cost: upgradeCost('luck') }
+      ];
+    }
+
+    function setMessage(text) {
+      els.message.textContent = text;
+    }
+
+    function addFloater(text) {
+      const floater = document.createElement('div');
+      floater.className = 'floater';
+      floater.textContent = text;
+      floater.style.left = (42 + Math.random() * 22) + '%';
+      floater.style.top = (42 + Math.random() * 10) + '%';
+      floater.style.fontSize = (20 + Math.random() * 10) + 'px';
+      els.floaters.appendChild(floater);
+      setTimeout(() => floater.remove(), 780);
+    }
+
+    function gainXp(amount) {
+      state.xp += amount;
+      while (state.xp >= state.xpToNext) {
+        state.xp -= state.xpToNext;
+        state.level += 1;
+        state.xpToNext = Math.floor(state.xpToNext * 1.28);
+        state.tapPower += 1;
+        setMessage('Level up! Pixi got stronger.');
+        addFloater('LEVEL UP!');
+      }
+    }
+
+    function nextEnemy() {
+      state.enemy = createEnemy(state.stage);
+      renderEnemy();
+    }
+
+    function defeatEnemy() {
+      let bonus = 1;
+      if (Math.random() < state.luck / 100) {
+        bonus = 2;
+        addFloater('BONUS!');
+      }
+      state.coins += state.enemy.coins * bonus;
+      gainXp(state.enemy.xp);
+      state.captures += 1;
+      state.stage += 1;
+      setMessage('You defeated ' + state.enemy.name + '!');
+      nextEnemy();
+      render();
+    }
+
+    function damageEnemy(amount) {
+      if (!state.enemy) return;
+      state.enemy.hp = Math.max(0, state.enemy.hp - amount);
+      els.enemy.classList.remove('hit');
+      void els.enemy.offsetWidth;
+      els.enemy.classList.add('hit');
+      addFloater('-' + amount);
+      if (state.enemy.hp <= 0) {
+        defeatEnemy();
+      } else {
+        renderEnemy();
+      }
+    }
+
+    function buyUpgrade(type) {
+      const cost = upgradeCost(type);
+      if (state.coins < cost) return;
+      state.coins -= cost;
+      state.shop[type] += 1;
+      if (type === 'tap') state.tapPower += 1;
+      if (type === 'auto') state.autoPower += 1;
+      if (type === 'luck') state.luck += 2;
+      setMessage('Bought ' + (type === 'tap' ? 'Power Gloves' : type === 'auto' ? 'Helper Bot' : 'Shiny Charm') + '!');
+      render();
+    }
+
+    function renderEnemy() {
+      const e = state.enemy;
+      els.enemyName.textContent = e.name;
+      els.enemyRarity.textContent = e.rarity;
+      els.enemy.textContent = e.emoji;
+      els.enemy.style.background = 'linear-gradient(135deg, ' + e.color[0] + ', ' + e.color[1] + ')';
+      els.hpFill.style.width = ((e.hp / e.maxHp) * 100) + '%';
+      els.hpText.textContent = e.hp + ' / ' + e.maxHp + ' HP';
+    }
+
+    function renderShop() {
+      els.shop.innerHTML = '';
+      for (const item of shopData()) {
+        const card = document.createElement('div');
+        card.className = 'shop-item';
+        const affordable = state.coins >= item.cost;
+        card.innerHTML = `
+          <div class="shop-top">
+            <div>
+              <div class="shop-name">${item.name}</div>
+              <div class="shop-desc">${item.desc}</div>
+            </div>
+            <div class="cost">${item.cost} coins</div>
+          </div>
+        `;
+        const btn = document.createElement('button');
+        btn.textContent = affordable ? 'Buy Upgrade' : 'Not Enough Coins';
+        btn.disabled = !affordable;
+        btn.addEventListener('click', () => buyUpgrade(item.key));
+        card.appendChild(btn);
+        els.shop.appendChild(card);
+      }
+    }
+
+    function render() {
+      els.coins.textContent = state.coins;
+      els.stage.textContent = state.stage;
+      els.tapPower.textContent = state.tapPower;
+      els.autoPower.textContent = state.autoPower;
+      els.level.textContent = state.level;
+      els.captures.textContent = state.captures;
+      els.xpText.textContent = state.xp + ' / ' + state.xpToNext;
+      els.xpFill.style.width = ((state.xp / state.xpToNext) * 100) + '%';
+      renderEnemy();
+      renderShop();
+    }
+
+    function resetGame() {
+      state.coins = 0;
+      state.stage = 1;
+      state.tapPower = 1;
+      state.autoPower = 0;
+      state.level = 1;
+      state.xp = 0;
+      state.xpToNext = 30;
+      state.captures = 0;
+      state.luck = 0;
+      state.shop.tap = 0;
+      state.shop.auto = 0;
+      state.shop.luck = 0;
+      state.enemy = createEnemy(1);
+      setMessage('A wild Leaf Cub appeared!');
+      render();
+    }
+
+    els.enemy.addEventListener('click', () => damageEnemy(state.tapPower));
+    els.resetBtn.addEventListener('click', resetGame);
+
+    setInterval(() => {
+      if (state.autoPower > 0 && state.enemy) {
+        damageEnemy(state.autoPower);
+      }
+    }, 1000);
+
+    state.enemy = createEnemy(1);
+    render();
+  </script>
+</body>
+</html>
